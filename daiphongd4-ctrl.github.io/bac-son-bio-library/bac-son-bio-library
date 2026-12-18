@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thư viện Thực vật Bắc Sơn — Sổ tay Sinh học số Quýt vàng Bắc Sơn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg-main: #F7F6F0;
+      --bg-card: #FFFFFF;
+      --bg-surface: #EEF2E6;
+      --bg-surface-2: #E4EBD7;
+      --color-primary: #1E4D3B;
+      --color-primary-deep: #143629;
+      --color-primary-soft: rgba(30, 77, 59, 0.08);
+      --color-accent: #E58A17;
+      --color-accent-bright: #F5B027;
+      --color-accent-soft: rgba(229, 138, 23, 0.14);
+      --text-main: #14261E;
+      --text-muted: #4F6358;
+      --border-subtle: rgba(20, 38, 30, 0.12);
+      --ok: #2E7D32;
+      --warn: #D97706;
+      --alert: #C62828;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(20, 38, 30, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+    h1, h2, h3, .serif { font-family: "Fraunces", Georgia, serif; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(247, 246, 240, 0.86);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto; padding: 12px 20px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--color-primary); }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button, textarea {
+      font: inherit; border-radius: 10px; border: 1px solid var(--border-subtle);
+      padding: 8px 12px; background: var(--bg-card); color: var(--text-main);
+    }
+    button { cursor: pointer; font-weight: 600; transition: transform .18s ease, background .18s ease; }
+    button:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+    .btn-accent { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
+    .btn-soft { background: var(--bg-surface); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
+    .hero {
+      background: linear-gradient(135deg, #1E4D3B 0%, #2B654E 65%, #3D7A5E 100%);
+      color: #fff; border-radius: 24px; padding: 32px; box-shadow: var(--shadow);
+      display: grid; gap: 20px; grid-template-columns: 1.5fr 1fr; align-items: center;
+    }
+    .hero p { color: rgba(255,255,255,0.88); margin: 8px 0 18px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .kpi { background: rgba(255,255,255,0.12); border-radius: 14px; padding: 14px; }
+    .kpi strong { display: block; font-size: 1.4rem; color: var(--color-accent-bright); }
+
+    .grid-main {
+      margin-top: 24px; display: grid; gap: 20px;
+      grid-template-columns: 1.05fr 1fr; align-items: start;
+    }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+    .map-wrap {
+      position: relative; overflow: hidden; border-radius: 14px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); height: 420px;
+    }
+    #bio-map-svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #bio-map-svg.dragging { cursor: grabbing; }
+    .map-tooltip {
+      position: fixed; pointer-events: none; z-index: 60; display: none;
+      background: #14261E; color: #fff; padding: 8px 10px; border-radius: 10px; font-size: 12px;
+    }
+    .marker-pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
+
+    .viewer-box {
+      position: relative; height: 300px; border-radius: 14px; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #EEF5E8, #D7E4D0); border: 1px solid var(--border-subtle);
+    }
+    .viewer-box canvas { width: 100%; height: 100%; display: block; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 10px; }
+    .tab.active { background: var(--color-primary); color: #fff; }
+
+    .specimen-grid {
+      margin-top: 24px; display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+    .specimen-card { transition: transform .2s ease, box-shadow .2s ease; }
+    .specimen-card:hover { transform: translateY(-4px); }
+    .specimen-card.selected { outline: 2px solid var(--color-accent); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .st-healthy { background: #E6F4EA; color: var(--ok); }
+    .st-fruiting { background: #FEF3C7; color: var(--warn); }
+    .st-monitoring { background: #FDECEC; color: var(--alert); }
+
+    .qr-preview { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .qr-box { background: #fff; padding: 10px; border-radius: 12px; border: 1px solid var(--border-subtle); }
+
+    @media (max-width: 900px) {
+      .hero, .grid-main { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    @media print {
+      .topbar, .hero, .grid-main, .no-print { display: none !important; }
+      .print-only { display: block !important; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-dot"></span><span id="brand-title">Thư viện Thực vật Bắc Sơn</span></div>
+      <div class="controls">
+        <input id="search-input" type="search" placeholder="Tìm mã cây, thôn/bản..." />
+        <select id="mode-select" aria-label="Chế độ hiển thị">
+          <option value="all">Bản đồ & 3D</option>
+          <option value="list">Danh sách cây</option>
+          <option value="qr">QR Studio</option>
+        </select>
+        <button id="lang-btn" class="btn-soft" type="button">EN</button>
+        <button id="speak-btn" class="btn-soft" type="button">Thuyết minh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1 id="hero-title">Sổ tay Sinh học số Quýt vàng Bắc Sơn</h1>
+        <p id="hero-desc">Tra cứu cá thể mẫu qua mã QR, quan sát cấu trúc cây 3D và theo dõi phân bố sinh thái trong thung lũng đá vôi Bắc Sơn, Lạng Sơn.</p>
+        <div class="controls">
+          <a href="#map-section"><button class="btn-accent" type="button">Khám phá Bản đồ số</button></a>
+          <a href="#qr-hub"><button class="btn-soft" type="button">QR Studio & Quét</button></a>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><strong id="kpi-count">6</strong><span>Cá thể mẫu</span></div>
+        <div class="kpi"><strong id="kpi-brix">12.4°</strong><span>Brix TB</span></div>
+        <div class="kpi"><strong id="kpi-elev">390m</strong><span>Độ cao TB</span></div>
+      </div>
+    </section>
+
+    <section id="map-section" class="grid-main">
+      <div class="card">
+        <div class="toolbar">
+          <select id="filter-status">
+            <option value="">Mọi trạng thái</option>
+            <option value="healthy">Khỏe mạnh</option>
+            <option value="fruiting">Ra hoa / Đậu quả</option>
+            <option value="monitoring">Cần theo dõi</option>
+          </select>
+          <select id="filter-zone"><option value="">Mọi tiểu vùng</option></select>
+          <button id="btn-nearest" class="btn-soft" type="button">Cây gần nhất</button>
+          <button id="btn-route" class="btn-soft" type="button">Tuyến gợi ý</button>
+          <button id="btn-zoom-in" class="btn-soft" type="button">+</button>
+          <button id="btn-zoom-out" class="btn-soft" type="button">−</button>
+          <button id="btn-zoom-reset" class="btn-soft" type="button">Reset</button>
+        </div>
+        <div class="map-wrap">
+          <svg id="bio-map-svg" viewBox="0 0 800 540">
+            <g id="map-viewport">
+              <rect width="800" height="540" fill="#E6EFE1" />
+              <path d="M50,420 Q220,250 420,310 T760,180 L760,520 L50,520 Z" fill="#D5E4CE" />
+              <path d="M120,120 Q340,90 520,160 T740,120" fill="none" stroke="#6FA3C7" stroke-width="6" stroke-linecap="round" opacity="0.65" />
+              <path id="trail-path" d="" fill="none" stroke="#E58A17" stroke-width="3" stroke-dasharray="8 6" />
+              <g id="map-markers"></g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <span id="detail-id" class="badge st-healthy">BS-QV-01</span>
+            <h2 id="detail-name" style="margin:6px 0 2px;">Quýt vàng Nà Lay</h2>
+            <small id="detail-meta" style="color:var(--text-muted);"></small>
+          </div>
+          <div class="controls">
+            <button id="btn-rotate" class="btn-soft" type="button">Tự xoay</button>
+            <button id="btn-explode" class="btn-soft" type="button">Tách lớp</button>
+            <button id="btn-view-toggle" class="btn-soft" type="button">2D / 3D</button>
+          </div>
+        </div>
+
+        <div class="viewer-box" style="margin-top:10px;">
+          <canvas id="specimen-canvas"></canvas>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="morph">Hình thái</button>
+          <button class="tab" data-tab="eco">Sinh thái</button>
+          <button class="tab" data-tab="logs">Nhật ký</button>
+          <button class="tab" data-tab="qr">Mã QR</button>
+        </div>
+        <div id="tab-content"></div>
+      </div>
+    </section>
+
+    <section id="specimen-list" class="specimen-grid"></section>
+
+    <section id="qr-hub" class="card" style="margin-top:24px;">
+      <h2>QR Studio & Mô phỏng quét thực địa</h2>
+      <div class="toolbar">
+        <select id="qr-select"></select>
+        <button id="qr-download-svg" class="btn-primary" type="button">Tải SVG</button>
+        <button id="qr-print" class="btn-accent" type="button">In nhãn treo vườn</button>
+        <input id="qr-sim-input" placeholder="Nhập mã (vd: BS-QV-03 hoặc ?tree=BS-QV-03)" style="min-width:260px;" />
+        <button id="qr-sim-go" class="btn-soft" type="button">Mở hồ sơ</button>
+      </div>
+      <div class="qr-preview">
+        <div id="qr-studio-box" class="qr-box"></div>
+        <div>
+          <div id="qr-link-text" style="font-weight:700;"></div>
+          <small style="color:var(--text-muted);">Hỗ trợ mở trực tiếp qua <code>?tree=BS-QV-02</code> hoặc <code>#tree/BS-QV-02</code>.</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="map-tooltip" class="map-tooltip"></div>
+  <div id="print-area" class="print-only"></div>
+
+  <script id="bac-son-specimens-data" type="application/json">
+  [
+    {
+      "id": "BS-QV-01", "name": "Quýt vàng Nà Lay", "nameEn": "Na Lay Golden Mandarin",
+      "latinName": "Citrus reticulata 'Bac Son'", "zone": "Nà Lay", "village": "Thôn Nà Lay",
+      "status": "fruiting", "ageYears": 14, "ageGroup": "mature",
+      "coords": { "lat": 21.9182, "lng": 106.3264, "elevationM": 385 },
+      "mapPos": { "x": 220, "y": 210 },
+      "metrics": { "heightM": 3.4, "canopyDiameterM": 3.8, "trunkDiameterCm": 19, "brix": 12.8, "yieldKg": 46, "soilPh": 6.2, "humidityPct": 78 },
+      "morphology": "Tán tròn đều, lá xanh đậm bóng, vỏ mỏng màu vàng cam sáng khi chín.",
+      "ecology": "Đất feralit pha đá vôi thoát nước tốt, hướng đông nam đón nắng sáng.",
+      "careLogs": ["Bón hữu cơ ủ hoai đầu vụ", "Tỉa cành vượt sau thu hoạch"],
+      "modelParams": { "scale": 1.05, "fruitCount": 26, "flowerCount": 6, "leafDensity": 1.0, "hasPestAlert": false }
+    },
+    {
+      "id": "BS-QV-02", "name": "Quýt vàng Quỳnh Sơn", "nameEn": "Quynh Son Golden Mandarin",
+      "latinName": "Citrus reticulata 'Bac Son'", "zone": "Quỳnh Sơn", "village": "Làng du lịch Quỳnh Sơn",
+      "status": "healthy", "ageYears": 9, "ageGroup": "young",
+      "coords": { "lat": 21.9045, "lng": 106.3412, "elevationM": 360 },
+      "mapPos": { "x": 385, "y": 265 },
+      "metrics": { "heightM": 2.9, "canopyDiameterM": 3.1, "trunkDiameterCm": 15, "brix": 12.2, "yieldKg": 32, "soilPh": 6.4, "humidityPct": 75 },
+      "morphology": "Cành khỏe, chồi non dày, ít gai, tép mọng nước.",
+      "ecology": "Ven rìa thung lũng, tầng đất dày, độ ẩm ổn định.",
+      "careLogs": ["Phủ rơm giữ ẩm gốc", "Kiểm tra rầy chổng cánh định kỳ"],
+      "modelParams": { "scale": 0.95, "fruitCount": 14, "flowerCount": 14, "leafDensity": 1.15, "hasPestAlert": false }
+    },
+    {
+      "id": "BS-QV-03", "name": "Quýt vàng Chiến Thắng", "nameEn": "Chien Thang Golden Mandarin",
+      "latinName": "Citrus reticulata 'Bac Son'", "zone": "Chiến Thắng", "village": "Bản Chiến Thắng",
+      "status": "monitoring", "ageYears": 22, "ageGroup": "ancient",
+      "coords": { "lat": 21.9321, "lng": 106.3108, "elevationM": 440 },
+      "mapPos": { "x": 540, "y": 195 },
+      "metrics": { "heightM": 4.1, "canopyDiameterM": 4.5, "trunkDiameterCm": 28, "brix": 11.9, "yieldKg": 54, "soilPh": 5.8, "humidityPct": 82 },
+      "morphology": "Gốc cổ thụ có rêu bám nhẹ, tán rộng, quả kích thước đồng đều.",
+      "ecology": "Sườn dốc đá vôi cao, gió nhẹ, cần theo dõi nấm muội đen.",
+      "careLogs": ["Vệ sinh tán thông thoáng", "Lấy mẫu lá theo dõi dinh dưỡng vi lượng"],
+      "modelParams": { "scale": 1.18, "fruitCount": 20, "flowerCount": 2, "leafDensity": 0.85, "hasPestAlert": true }
+    },
+    {
+      "id": "BS-QV-04", "name": "Quýt vàng Bắc Quỳnh", "nameEn": "Bac Quynh Golden Mandarin",
+      "latinName": "Citrus reticulata 'Bac Son'", "zone": "Bắc Quỳnh", "village": "Thôn Bắc Quỳnh",
+      "status": "fruiting", "ageYears": 16, "ageGroup": "mature",
+      "coords": { "lat": 21.8964, "lng": 106.3551, "elevationM": 375 },
+      "mapPos": { "x": 620, "y": 335 },
+      "metrics": { "heightM": 3.5, "canopyDiameterM": 3.9, "trunkDiameterCm": 21, "brix": 13.1, "yieldKg": 49, "soilPh": 6.3, "humidityPct": 76 },
+      "morphology": "Hương tinh dầu đậm, vỏ dễ bóc, tỷ lệ nước cao.",
+      "ecology": "Đất cát pha mùn, thoát nước nhanh sau mưa lớn.",
+      "careLogs": ["Bổ sung kali hữu cơ giai đoạn nuôi quả"],
+      "modelParams": { "scale": 1.08, "fruitCount": 30, "flowerCount": 4, "leafDensity": 1.02, "hasPestAlert": false }
+    },
+    {
+      "id": "BS-QV-05", "name": "Quýt vàng Vũ Lăng", "nameEn": "Vu Lang Golden Mandarin",
+      "latinName": "Citrus reticulata 'Bac Son'", "zone": "Vũ Lăng", "village": "Khu Vũ Lăng",
+      "status": "healthy", "ageYears": 11, "ageGroup": "mature",
+      "coords": { "lat": 21.9115, "lng": 106.2987, "elevationM": 405 },
+      "mapPos": { "x": 155, "y": 350 },
+      "metrics": { "heightM": 3.2, "canopyDiameterM": 3.5, "trunkDiameterCm": 17, "brix": 12.5, "yieldKg": 38, "soilPh": 6.1, "humidityPct": 77 },
+      "morphology": "Tán cân đối, lá dày, màu sắc quả đồng đều.",
+      "ecology": "Tiểu khí hậu mát hơn trung bình 1°C, hạn chế rụng quả non.",
+      "careLogs": ["Đệm mùn lá mục quanh mép tán"],
+      "modelParams": { "scale": 1.0, "fruitCount": 18, "flowerCount": 9, "leafDensity": 1.08, "hasPestAlert": false }
+    },
+    {
+      "id": "BS-QV-06", "name": "Quýt vàng Nhất Tiến", "nameEn": "Nhat Tien Golden Mandarin",
+      "latinName": "Citrus reticulata 'Bac Son'", "zone": "Nhất Tiến", "village": "Thôn Nhất Tiến",
+      "status": "fruiting", "ageYears": 18, "ageGroup": "mature",
+      "coords": { "lat": 21.8891, "lng": 106.3295, "elevationM": 395 },
+      "mapPos": { "x": 445, "y": 405 },
+      "metrics": { "heightM": 3.6, "canopyDiameterM": 4.0, "trunkDiameterCm": 23, "brix": 12.7, "yieldKg": 51, "soilPh": 6.0, "humidityPct": 79 },
+      "morphology": "Chùm quả dày 3–5 quả/cành, vị ngọt thanh hậu nhẹ.",
+      "ecology": "Vườn bậc thang có che chắn gió bắc tự nhiên.",
+      "careLogs": ["Cắm cọc chống cành mang chùm quả nặng"],
+      "modelParams": { "scale": 1.12, "fruitCount": 28, "flowerCount": 5, "leafDensity": 1.0, "hasPestAlert": false }
+    }
+  ]
+  </script>
+
+  <script>
+    const SPECIMENS = JSON.parse(document.getElementById("bac-son-specimens-data").textContent);
+    const NOTES_KEY = "bac_son_field_notes_v1";
+    const STATUS_LABEL = {
+      healthy: { vi: "Khỏe mạnh", en: "Healthy", cls: "st-healthy", color: "#2E7D32" },
+      fruiting: { vi: "Ra hoa / Đậu quả", en: "Fruiting", cls: "st-fruiting", color: "#D97706" },
+      monitoring: { vi: "Cần theo dõi", en: "Monitoring", cls: "st-monitoring", color: "#C62828" }
+    };
+
+    let state = {
+      selectedId: SPECIMENS[0].id,
+      lang: "vi",
+      tab: "morph",
+      zoom: 1,
+      pan: { x: 0, y: 0 },
+      showRoute: true,
+      autoRotate: true,
+      exploded: false,
+      force2D: false
+    };
+
+    function getNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_KEY) || "{}"); } catch { return {}; }
+    }
+    function saveNotes(data) {
+      localStorage.setItem(NOTES_KEY, JSON.stringify(data));
+    }
+    function getTreeUrl(id) {
+      const u = new URL(window.location.href);
+      u.searchParams.set("tree", id);
+      u.hash = `tree/${id}`;
+      return u.toString();
+    }
+    function parseTreeFromLocation() {
+      const q = new URLSearchParams(window.location.search).get("tree");
+      if (q && SPECIMENS.some(s => s.id === q)) return q;
+      const m = window.location.hash.match(/tree\/(BS-QV-\d+)/i);
+      if (m && SPECIMENS.some(s => s.id === m[1].toUpperCase())) return m[1].toUpperCase();
+      return SPECIMENS[0].id;
+    }
+
+    // Offline-safe QR SVG generator (prefers qrcode-generator, falls back to deterministic matrix)
+    function renderQrSvg(container, text, size = 136) {
+      container.innerHTML = "";
+      let matrix = null;
+      if (window.qrcode) {
+        try {
+          const qr = window.qrcode(0, "M");
+          qr.addData(text);
+          qr.make();
+          const count = qr.getModuleCount();
+          matrix = Array.from({ length: count }, (_, r) =>
+            Array.from({ length: count }, (_, c) => qr.isDark(r, c))
+          );
+        } catch { matrix = null; }
+      }
+      if (!matrix) {
+        const n = 21;
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        matrix = Array.from({ length: n }, (_, r) =>
+          Array.from({ length: n }, (_, c) => {
+            const finder = (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+            if (finder) {
+              const border = r === 0 || r === 6 || c === 0 || c === 6 || (r >= n - 7 && (r === n - 7 || r === n - 1)) || (c >= n - 7 && (c === n - 7 || c === n - 1));
+              const core = (r >= 2 && r <= 4 && c >= 2 && c <= 4) || (r >= n - 5 && r <= n - 3 && c >= 2 && c <= 4) || (r >= 2 && r <= 4 && c >= n - 5 && c <= n - 3);
+              return border || core;
+            }
+            return (((hash >>> ((r * n + c) % 24)) ^ (r * 31 + c * 17)) & 1) === 1;
+          })
+        );
+      }
+      const n = matrix.length;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", `0 0 ${n} ${n}`);
+      svg.setAttribute("width", size);
+      svg.setAttribute("height", size);
+      const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bg.setAttribute("width", n); bg.setAttribute("height", n); bg.setAttribute("fill", "#FFFFFF");
+      svg.appendChild(bg);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!matrix[r][c]) continue;
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("x", c); rect.setAttribute("y", r); rect.setAttribute("width", 1); rect.setAttribute("height", 1);
+          rect.setAttribute("fill", "#14261E");
+          svg.appendChild(rect);
+        }
+      }
+      container.appendChild(svg);
+    }
+
+    // Three.js + 2D Canvas Fallback Viewer
+    let threeCtx = null;
+    function initThree(specimen) {
+      const canvas = document.getElementById("specimen-canvas");
+      if (state.force2D || !window.THREE) {
+        threeCtx = null;
+        drawCanvas2D(specimen);
+        return;
+      }
+      try {
+        if (!threeCtx) {
+          const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(42, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100);
+          camera.position.set(0, 2.2, 6.2);
+          scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+          const dir = new THREE.DirectionalLight(0xfff4d6, 1.1);
+          dir.position.set(4, 8, 5);
+          scene.add(dir);
+          const group = new THREE.Group();
+          scene.add(group);
+          let drag = false, px = 0, py = 0;
+          canvas.onpointerdown = e => { drag = true; px = e.clientX; py = e.clientY; };
+          window.addEventListener("pointerup", () => drag = false);
+          canvas.onpointermove = e => {
+            if (!drag) return;
+            group.rotation.y += (e.clientX - px) * 0.012;
+            group.rotation.x = Math.max(-0.5, Math.min(0.6, group.rotation.x + (e.clientY - py) * 0.008));
+            px = e.clientX; py = e.clientY;
+          };
+          threeCtx = { renderer, scene, camera, group };
+        }
+        const { renderer, scene, camera, group } = threeCtx;
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+        camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+        camera.updateProjectionMatrix();
+        while (group.children.length) group.remove(group.children[0]);
+
+        const p = specimen.modelParams;
+        const soil = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.1, 0.35, 24), new THREE.MeshStandardMaterial({ color: 0x5d4632 }));
+        soil.position.y = -1.55;
+        group.add(soil);
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 1.8, 12), new THREE.MeshStandardMaterial({ color: 0x6b4f3b }));
+        trunk.position.y = -0.5;
+        group.add(trunk);
+
+        const leafMat = new THREE.MeshStandardMaterial({ color: specimen.modelParams.hasPestAlert ? 0x4b6b3a : 0x256347 });
+        const crownOffset = state.exploded ? 0.65 : 0;
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35 * p.scale, 1), leafMat);
+        crown.position.y = 1.15 + crownOffset;
+        group.add(crown);
+
+        const fruitMat = new THREE.MeshStandardMaterial({ color: 0xf29f1a, roughness: 0.4 });
+        const count = Math.min(24, p.fruitCount);
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          const r = 1.05 * p.scale;
+          const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), fruitMat);
+          fruit.position.set(Math.cos(a) * r, 0.8 + ((i % 3) * 0.35) + crownOffset * 0.5, Math.sin(a) * r);
+          group.add(fruit);
+        }
+
+        if (!threeCtx.loopStarted) {
+          threeCtx.loopStarted = true;
+          const tick = () => {
+            requestAnimationFrame(tick);
+            if (state.autoRotate) threeCtx.group.rotation.y += 0.008;
+            threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
+          };
+          tick();
+        }
+      } catch {
+        threeCtx = null;
+        drawCanvas2D(specimen);
+      }
+    }
+
+    function drawCanvas2D(specimen) {
+      const canvas = document.getElementById("specimen-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = canvas.clientWidth || 500;
+      canvas.height = canvas.clientHeight || 300;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2, cy = canvas.height * 0.78;
+      ctx.fillStyle = "#6B4F3B";
+      ctx.fillRect(cx - 12, cy - 110, 24, 110);
+      ctx.fillStyle = "#256347";
+      ctx.beginPath(); ctx.arc(cx, cy - 135, 76 * specimen.modelParams.scale, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#E58A17";
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * 44, cy - 130 + Math.sin(ang) * 32, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderMap(list) {
+      const g = document.getElementById("map-markers");
+      const vp = document.getElementById("map-viewport");
+      vp.setAttribute("transform", `translate(${state.pan.x} ${state.pan.y}) scale(${state.zoom})`);
+      const pts = list.map(s => `${s.mapPos.x},${s.mapPos.y}`).join(" ");
+      document.getElementById("trail-path").setAttribute("points", pts);
+      document.getElementById("trail-path").setAttribute("d", state.showRoute ? `M ${list.map(s => `${s.mapPos.x} ${s.mapPos.y}`).join(" L ")}` : "");
+
+      g.innerHTML = "";
+      const tip = document.getElementById("map-tooltip");
+      list.forEach(s => {
+        const st = STATUS_LABEL[s.status];
+        const selected = s.id === state.selectedId;
+        if (selected) {
+          const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          pulse.setAttribute("cx", s.mapPos.x); pulse.setAttribute("cy", s.mapPos.y); pulse.setAttribute("r", 14);
+          pulse.setAttribute("fill", st.color); pulse.setAttribute("class", "marker-pulse");
+          g.appendChild(pulse);
+        }
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", s.mapPos.x); c.setAttribute("cy", s.mapPos.y); c.setAttribute("r", selected ? 10 : 8);
+        c.setAttribute("fill", st.color); c.setAttribute("stroke", "#FFFFFF"); c.setAttribute("stroke-width", 2.5);
+        c.style.cursor = "pointer";
+        c.onclick = () => selectSpecimen(s.id, false);
+        c.onmousemove = e => {
+          tip.style.display = "block";
+          tip.style.left = `${e.clientX + 12}px`;
+          tip.style.top = `${e.clientY + 12}px`;
+          tip.textContent = `${s.id} · ${s.name} (${s.coords.elevationM}m)`;
+        };
+        c.onmouseleave = () => { tip.style.display = "none"; };
+        g.appendChild(c);
+      });
+    }
+
+    function renderDetail() {
+      const s = SPECIMENS.find(x => x.id === state.selectedId) || SPECIMENS[0];
+      const st = STATUS_LABEL[s.status];
+      document.getElementById("detail-id").textContent = s.id;
+      document.getElementById("detail-id").className = `badge ${st.cls}`;
+      document.getElementById("detail-name").textContent = state.lang === "vi" ? s.name : s.nameEn;
+      document.getElementById("detail-meta").textContent = `${s.village} · ${s.coords.lat}, ${s.coords.lng} · ${s.coords.elevationM}m · Brix ${s.metrics.brix}°`;
+
+      const box = document.getElementById("tab-content");
+      if (state.tab === "morph") {
+        box.innerHTML = `<p>${s.morphology}</p><p>Cao ${s.metrics.heightM}m · Tán ${s.metrics.canopyDiameterM}m · Gốc ${s.metrics.trunkDiameterCm}cm · Năng suất ${s.metrics.yieldKg}kg/cây.</p>`;
+      } else if (state.tab === "eco") {
+        box.innerHTML = `<p>${s.ecology}</p><p>pH đất: ${s.metrics.soilPh} · Độ ẩm: ${s.metrics.humidityPct}% · Tuổi: ${s.ageYears} năm.</p>`;
+      } else if (state.tab === "logs") {
+        const notes = getNotes()[s.id] || [];
+        const items = [...s.careLogs, ...notes.map(n => `[Thực địa ${n.date}] ${n.text}`)];
+        box.innerHTML = `
+          <ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>
+          <div class="toolbar">
+            <input id="note-input" placeholder="Thêm ghi chú quan sát..." style="flex:1;" />
+            <button id="note-add" class="btn-primary" type="button">Lưu</button>
+            <button id="note-export" class="btn-soft" type="button">Xuất CSV</button>
+          </div>`;
+        document.getElementById("note-add").onclick = () => {
+          const val = document.getElementById("note-input").value.trim();
+          if (!val) return;
+          const all = getNotes();
+          all[s.id] = [...(all[s.id] || []), { date: new Date().toISOString().slice(0, 10), text: val }];
+          saveNotes(all);
+          renderDetail();
+        };
+        document.getElementById("note-export").onclick = () => {
+          const rows = [["id", "date", "note"]];
+          Object.entries(getNotes()).forEach(([id, arr]) => arr.forEach(n => rows.push([id, n.date, n.text])));
+          const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+          a.download = "bac-son-field-notes.csv";
+          a.click();
+        };
+      } else {
+        const url = getTreeUrl(s.id);
+        box.innerHTML = `<div class="qr-preview"><div id="inline-qr" class="qr-box"></div><div><div>${url}</div><button id="copy-qr" class="btn-soft" style="margin-top:8px;">Sao chép liên kết</button></div></div>`;
+        renderQrSvg(document.getElementById("inline-qr"), url, 110);
+        document.getElementById("copy-qr").onclick = () => navigator.clipboard?.writeText(url);
+      }
+
+      initThree(s);
+      renderQrHub(s);
+    }
+
+    function renderQrHub(s) {
+      const url = getTreeUrl(s.id);
+      document.getElementById("qr-select").value = s.id;
+      document.getElementById("qr-link-text").textContent = `${s.id} — ${url}`;
+      renderQrSvg(document.getElementById("qr-studio-box"), url, 148);
+    }
+
+    function filteredSpecimens() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const st = document.getElementById("filter-status").value;
+      const zn = document.getElementById("filter-zone").value;
+      return SPECIMENS.filter(s =>
+        (!st || s.status === st) &&
+        (!zn || s.zone === zn) &&
+        (!q || `${s.id} ${s.name} ${s.village} ${s.zone}`.toLowerCase().includes(q))
+      );
+    }
+
+    function renderCards() {
+      const list = filteredSpecimens();
+      const wrap = document.getElementById("specimen-list");
+      wrap.innerHTML = "";
+      list.forEach(s => {
+        const st = STATUS_LABEL[s.status];
+        const card = document.createElement("article");
+        card.className = `card specimen-card ${s.id === state.selectedId ? "selected" : ""}`;
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${s.id}</strong><span class="badge ${st.cls}">${st[state.lang]}</span>
+          </div>
+          <h3 style="margin:8px 0 4px;">${state.lang === "vi" ? s.name : s.nameEn}</h3>
+          <small style="color:var(--text-muted);">${s.village} · ${s.coords.elevationM}m</small>
+          <div class="qr-preview" style="margin-top:12px;">
+            <div class="mini-qr qr-box"></div>
+            <button class="btn-soft open-btn" type="button">Mở hồ sơ</button>
+          </div>`;
+        renderQrSvg(card.querySelector(".mini-qr"), getTreeUrl(s.id), 72);
+        card.querySelector(".open-btn").onclick = () => selectSpecimen(s.id, true);
+        wrap.appendChild(card);
+      });
+      renderMap(list);
+    }
+
+    function selectSpecimen(id, scroll) {
+      state.selectedId = id;
+      const u = new URL(window.location.href);
+      u.searchParams.set("tree", id);
+      history.replaceState(null, "", `${u.pathname}${u.search}#tree/${id}`);
+      renderCards();
+      renderDetail();
+      if (scroll) document.getElementById("map-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function init() {
+      state.selectedId = parseTreeFromLocation();
+      const zones = [...new Set(SPECIMENS.map(s => s.zone))];
+      const zoneSel = document.getElementById("filter-zone");
+      const qrSel = document.getElementById("qr-select");
+      zones.forEach(z => zoneSel.insertAdjacentHTML("beforeend", `<option value="${z}">${z}</option>`));
+      SPECIMENS.forEach(s => qrSel.insertAdjacentHTML("beforeend", `<option value="${s.id}">${s.id} — ${s.name}</option>`));
+
+      document.getElementById("kpi-count").textContent = SPECIMENS.length;
+      document.getElementById("kpi-brix").textContent = `${(SPECIMENS.reduce((a, b) => a + b.metrics.brix, 0) / SPECIMENS.length).toFixed(1)}°`;
+      document.getElementById("kpi-elev").textContent = `${Math.round(SPECIMENS.reduce((a, b) => a + b.coords.elevationM, 0) / SPECIMENS.length)}m`;
+
+      ["search-input", "filter-status", "filter-zone"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderCards);
+      });
+      document.getElementById("mode-select").onchange = e => {
+        const v = e.target.value;
+        document.getElementById("map-section").style.display = v === "list" || v === "qr" ? "none" : "";
+        document.getElementById("specimen-list").style.display = v === "qr" ? "none" : "";
+        document.getElementById("qr-hub").scrollIntoView({ behavior: "smooth" });
+      };
+      document.getElementById("lang-btn").onclick = e => {
+        state.lang = state.lang === "vi" ? "en" : "vi";
+        e.target.textContent = state.lang === "vi" ? "EN" : "VI";
+        renderCards(); renderDetail();
+      };
+      document.getElementById("speak-btn").onclick = () => {
+        const s = SPECIMENS.find(x => x.id === state.selectedId);
+        if (!window.speechSynthesis) return;
+        const utter = new SpeechSynthesisUtterance(`${s.name} tại ${s.village}. ${s.morphology}`);
+        utter.lang = "vi-VN";
+        speechSynthesis.cancel(); speechSynthesis.speak(utter);
+      };
+
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+          btn.classList.add("active");
+          state.tab = btn.dataset.tab;
+          renderDetail();
+        };
+      });
+
+      document.getElementById("btn-rotate").onclick = () => { state.autoRotate = !state.autoRotate; };
+      document.getElementById("btn-explode").onclick = () => { state.exploded = !state.exploded; initThree(SPECIMENS.find(x => x.id === state.selectedId)); };
+      document.getElementById("btn-view-toggle").onclick = () => { state.force2D = !state.force2D; initThree(SPECIMENS.find(x => x.id === state.selectedId)); };
+      document.getElementById("btn-route").onclick = () => { state.showRoute = !state.showRoute; renderMap(filteredSpecimens()); };
+      document.getElementById("btn-zoom-in").onclick = () => { state.zoom = Math.min(2.4, state.zoom + 0.2); renderMap(filteredSpecimens()); };
+      document.getElementById("btn-zoom-out").onclick = () => { state.zoom = Math.max(0.8, state.zoom - 0.2); renderMap(filteredSpecimens()); };
+      document.getElementById("btn-zoom-reset").onclick = () => { state.zoom = 1; state.pan = { x: 0, y: 0 }; renderMap(filteredSpecimens()); };
+
+      const svg = document.getElementById("bio-map-svg");
+      let dragging = false, sx = 0, sy = 0;
+      svg.onpointerdown = e => { if (e.target.tagName === "circle") return; dragging = true; sx = e.clientX - state.pan.x; sy = e.clientY - state.pan.y; svg.classList.add("dragging"); };
+      window.addEventListener("pointerup", () => { dragging = false; svg.classList.remove("dragging"); });
+      svg.onpointermove = e => { if (!dragging) return; state.pan = { x: e.clientX - sx, y: e.clientY - sy }; renderMap(filteredSpecimens()); };
+
+      document.getElementById("btn-nearest").onclick = () => {
+        const pickNearest = (lat, lng) => {
+          const nearest = [...SPECIMENS].sort((a, b) => Math.hypot(a.coords.lat - lat, a.coords.lng - lng) - Math.hypot(b.coords.lat - lat, b.coords.lng - lng))[0];
+          selectSpecimen(nearest.id, false);
+        };
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(p => pickNearest(p.coords.latitude, p.coords.longitude), () => pickNearest(21.91, 106.33));
+        } else {
+          pickNearest(21.91, 106.33);
+        }
+      };
+
+      qrSel.onchange = e => selectSpecimen(e.target.value, false);
+      document.getElementById("qr-download-svg").onclick = () => {
+        const svgEl = document.querySelector("#qr-studio-box svg");
+        if (!svgEl) return;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([svgEl.outerHTML], { type: "image/svg+xml" }));
+        a.download = `${state.selectedId}-qr.svg`;
+        a.click();
+      };
+      document.getElementById("qr-print").onclick = () => {
+        const s = SPECIMENS.find(x => x.id === state.selectedId);
+        const area = document.getElementById("print-area");
+        area.innerHTML = `<div style="border:2px solid #14261E;padding:24px;border-radius:16px;max-width:360px;"><h2>${s.id} — ${s.name}</h2><p>${s.village}</p><div id="print-qr"></div><small>${getTreeUrl(s.id)}</small></div>`;
+        renderQrSvg(document.getElementById("print-qr"), getTreeUrl(s.id), 180);
+        window.print();
+      };
+      document.getElementById("qr-sim-go").onclick = () => {
+        const raw = document.getElementById("qr-sim-input").value.trim().toUpperCase();
+        const m = raw.match(/BS-QV-\d+/);
+        if (m && SPECIMENS.some(s => s.id === m[0])) selectSpecimen(m[0], true);
+      };
+
+      renderCards();
+      renderDetail();
+    }
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
